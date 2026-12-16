@@ -1,5 +1,7 @@
 ﻿
+using Cinema.Application.Services.Implementations;
 using Cinema.Application.Services.Interfaces;
+using Cinema.Domain.Models;
 using Cinema.Infrastructure.Repositories;
 
 namespace Cinema.UI.Menus;
@@ -159,5 +161,29 @@ public class AdminMenu
         {
             Console.WriteLine(line);
         }
+
+
     }
-}
+        private readonly CinemaService _cinemaService;
+
+        public AdminMenu(CinemaService cinemaService)
+        {
+            _cinemaService = cinemaService;
+        }
+
+        public Movie AddMovie(string title, string genre, int durationMinutes, string ageRating)
+            => _cinemaService.AddMovie(title, genre, durationMinutes, ageRating);
+
+        public void EditMovie(string movieId, string title, string genre, int durationMinutes, string ageRating)
+            => _cinemaService.EditMovie(movieId, title, genre, durationMinutes, ageRating);
+
+        public void DeleteMovie(string movieId)
+            => _cinemaService.DeleteMovie(movieId);
+
+        public Screening CreateScreening(string movieId, string hallName, DateTime startTime, decimal basePrice)
+            => _cinemaService.CreateScreening(movieId, hallName, startTime, basePrice);
+
+        public void CancelScreening(string screeningId)
+            => _cinemaService.CancelScreening(screeningId);
+    }
+

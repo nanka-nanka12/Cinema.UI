@@ -101,6 +101,13 @@ namespace Cinema.UI.Menus
             _userService.LogInUser(email, password);
             _logRepository.Log($"User {email} logged in.");
 
+
+
+         
+
+
+
+
         }
 
 
@@ -127,7 +134,9 @@ namespace Cinema.UI.Menus
             }
 
 
+
         }
+
 
 
         // registratio

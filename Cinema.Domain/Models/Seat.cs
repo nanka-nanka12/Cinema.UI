@@ -14,4 +14,4 @@ namespace Cinema.Domain.Models
         public string Code => $"R{Row}S{Number}";
     }
 }
-}
+
