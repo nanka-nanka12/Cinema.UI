@@ -8,7 +8,10 @@
         public string HallName { get; set; } = "Hall 1";
         public DateTime StartTime { get; set; }
         public decimal BasePrice { get; set; }
+        public bool IsCancelled { get; set; }
         public List<Seat> Seats { get; set; } = new();
+
+        public int FreeSeatCount => Seats.Count(s => !s.IsOccupied);
 
         public static List<Seat> CreateSeats(int rows, int seatsPerRow)
         {

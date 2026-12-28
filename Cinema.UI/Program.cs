@@ -12,11 +12,14 @@ namespace Cinema.UI
 	{
 		static void Main(string[] args)
 		{
-			IUserRepository	userRepository = new UserRespository();
-			IEmailService emailSevrice = new EmailService();
-
-			IUserService userService = new UserService(userRepository, emailSevrice);
 			LogRepository logRepository = new LogRepository();
+			Action<string, string, string> log = (user, category, message) =>
+				logRepository.Log($"[{category}] User={user} {message}");
+
+			IUserRepository	userRepository = new UserRespository();
+			IEmailService emailSevrice = new EmailService(logAction: log);
+
+			IUserService userService = new UserService(userRepository, emailSevrice, log);
 
 			MainMenu menu = new MainMenu(userService, logRepository);
 

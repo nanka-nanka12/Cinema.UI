@@ -24,7 +24,7 @@
             public decimal Price { get; set; }
             public string TicketCode { get; set; } = string.Empty;
             public BookingStatus Status { get; set; }
-        public object CreatedAt { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
     }
 

@@ -1,4 +1,5 @@
 ﻿using Cinema.Domain.Models;
+using Cinema.Application.Services.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -26,17 +27,23 @@ namespace Cinema.Application.Services.Implementations
         private readonly List<Screening> _screenings;
         private readonly List<Booking> _bookings;
         private readonly List<Ticket> _tickets;
+        private readonly IEmailService? _emailService;
+        private readonly Action<string, string, string>? _logAction;
 
         public CinemaService(
             List<Movie> movies,
             List<Screening> screenings,
             List<Booking> bookings,
-            List<Ticket> tickets)
+            List<Ticket> tickets,
+            IEmailService? emailService = null,
+            Action<string, string, string>? logAction = null)
         {
             _movies = movies;
             _screenings = screenings;
             _bookings = bookings;
             _tickets = tickets;
+            _emailService = emailService;
+            _logAction = logAction;
         }
 
         // 1. ფილმებისა და სეანსების ნახვა
@@ -89,12 +96,11 @@ namespace Cinema.Application.Services.Implementations
                 Status = BookingStatus.Reserved
             };
 
-            if (isVip)
-            {
-                booking.TicketCode = $"VIP-{Random.Shared.Next(100000, 999999)}";
-            }
+            booking.TicketCode = isVip
+                ? $"VIP-{Random.Shared.Next(100000, 999999)}"
+                : $"STD-{Random.Shared.Next(100000, 999999)}";
 
-            seat.IsOccupied = true;
+            seat.Book(booking.TicketCode);
             _bookings.Add(booking);
             return booking;
         }
@@ -112,26 +118,30 @@ namespace Cinema.Application.Services.Implementations
                 ?? throw new KeyNotFoundException("ჯავშანი ვერ მოიძებნა.");
 
             if (booking.Status != Booking.BookingStatus.Reserved)
-                throw new InvalidOperationException("ბილეთის ყიდვა შესაძლებელია მხოლოდ აქტიურ (Reserved) ჯავშანზე.");
+                throw new InvalidOperationException("ბილეთების ყიდვა შესაძლებელია მხოლოდ აქტიურ (Reserved) ჯავშანზე.");
 
             bool isVip = booking.TicketCode.StartsWith("VIP-", StringComparison.OrdinalIgnoreCase);
 
             Ticket ticket = isVip
-                ? new VipTicket
-                {
-                    BookingId = booking.Id,
-                    Code = booking.TicketCode,
-                    Price = booking.Price
-                }
-                : new StandardTicket
-                {
-                    BookingId = booking.Id,
-                    Code = booking.TicketCode,
-                    Price = booking.Price
-                };
+                ? new VipTicket { BookingId = booking.Id, Code = booking.TicketCode, Price = Math.Max(0m, booking.Price) }
+                : new StandardTicket { BookingId = booking.Id, Code = booking.TicketCode, Price = Math.Max(0m, booking.Price) };
 
             booking.Status = Booking.BookingStatus.Purchased;
             _tickets.Add(ticket);
+
+            try
+            {
+                _emailService?.SendTicketConfirmation(
+                    booking.UserEmail, booking.MovieTitle, booking.ScreeningTime,
+                    _screenings.First(s => s.Id == booking.ScreeningId).HallName,
+                    booking.SeatCode, ticket.CalculatePrice(), ticket.Code);
+            }
+            catch (Exception ex)
+            {
+                _logAction?.Invoke(username, "EMAIL_ERROR", ex.Message);
+            }
+
+            _logAction?.Invoke(username, "TICKET_PURCHASED", $"Booking={booking.Id}, Ticket={ticket.Code}");
             return ticket;
         }
 
@@ -150,8 +160,7 @@ namespace Cinema.Application.Services.Implementations
             var seat = screening?.Seats.FirstOrDefault(s => s.Code == booking.SeatCode);
             if (seat != null)
             {
-                seat.IsOccupied = false;
-                seat.TicketCode = null;
+                seat.Cancel();
             }
 
             booking.Status = Booking.BookingStatus.Cancelled;
@@ -233,20 +242,65 @@ namespace Cinema.Application.Services.Implementations
 
         public void CancelScreening(string screeningId)
         {
-            var screening = _screenings.FirstOrDefault(s => s.Id == screeningId)
+            var screening = _screenings.FirstOrDefault(s => s.Id.Equals(screeningId, StringComparison.OrdinalIgnoreCase))
                 ?? throw new KeyNotFoundException("სეანსი ვერ მოიძებნა.");
 
-            foreach (var booking in _bookings.Where(b => b.ScreeningId == screeningId && b.Status == Booking.BookingStatus.Reserved))
+            if (screening.IsCancelled)
+                throw new InvalidOperationException("სეანსი უკვე გაუქმებულია.");
+
+            screening.IsCancelled = true;
+            var affectedBookings = _bookings
+                .Where(b => b.ScreeningId == screening.Id && b.Status != Booking.BookingStatus.Cancelled)
+                .ToList();
+
+            foreach (var booking in affectedBookings)
             {
+                screening.Seats.FirstOrDefault(s => s.Code == booking.SeatCode)?.Cancel();
                 booking.Status = Booking.BookingStatus.Cancelled;
+
+                try
+                {
+                    _emailService?.SendScreeningCancelledNotice(
+                        booking.UserEmail, booking.MovieTitle, booking.ScreeningTime, booking.SeatCode);
+                }
+                catch (Exception ex)
+                {
+                    _logAction?.Invoke("system", "EMAIL_ERROR", ex.Message);
+                }
             }
 
-            _screenings.Remove(screening);
-   
+            _logAction?.Invoke("system", "SCREENING_CANCELLED",
+                $"Screening={screening.Id}; Bookings={affectedBookings.Count}");
         }
 
+        public IEnumerable<Screening> SearchScreenings(string? genre = null, string? movieTitle = null, DateTime? date = null)
+    {
+        var query = from screening in _screenings
+                    join movie in _movies on screening.MovieId equals movie.Id into movieGroup
+                    from movie in movieGroup.DefaultIfEmpty()
+                    where !screening.IsCancelled
+                    select new { screening, movie };
 
+        if (!string.IsNullOrWhiteSpace(genre))
+            query = query.Where(x => x.movie != null && x.movie.Genre.Contains(genre.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (!string.IsNullOrWhiteSpace(movieTitle))
+            query = query.Where(x => x.screening.MovieTitle.Contains(movieTitle.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (date.HasValue)
+            query = query.Where(x => x.screening.StartTime.Date == date.Value.Date);
 
-}
+        return query.OrderBy(x => x.screening.StartTime).Select(x => x.screening).ToList();
+    }
+
+    public int GetFreeSeatCount(string screeningId) =>
+        _screenings.FirstOrDefault(s => s.Id.Equals(screeningId, StringComparison.OrdinalIgnoreCase))?.FreeSeatCount
+        ?? throw new KeyNotFoundException("სეანსი ვერ მოიძებნა.");
+
+    public string? GetMostPopularMovie() => _bookings
+        .Where(b => b.Status != Booking.BookingStatus.Cancelled)
+        .GroupBy(b => b.MovieTitle)
+        .OrderByDescending(g => g.Count())
+        .Select(g => g.Key)
+        .FirstOrDefault();
+      }
 }
 

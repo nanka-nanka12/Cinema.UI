@@ -4,7 +4,10 @@ using System.Text;
 
 namespace Cinema.Domain.Models
 {
-    internal class Admin
+    public class Admin : User
     {
+        public Admin() => Role = UserRole.Admin;
+
+        public override string DisplayMenu() => "Admin menu";
     }
 }

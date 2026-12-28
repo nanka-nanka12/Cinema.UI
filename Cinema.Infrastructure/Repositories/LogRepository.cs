@@ -8,7 +8,13 @@ namespace Cinema.Infrastructure.Repositories
 	public class LogRepository
 	{
 
-		private readonly string logFilePath = "C:\\Users\\l4nst\\Desktop\\Cinema.UI\\Cinema.Infrastructure\\Data\\logs.txt";
+		private readonly string logFilePath;
+
+		public LogRepository(string? path = null)
+		{
+			logFilePath = path ?? Path.Combine(AppContext.BaseDirectory, "Data", "logs.txt");
+			Directory.CreateDirectory(Path.GetDirectoryName(logFilePath)!);
+		}
 
 		static string GetLocalIpAdress()
 		{
@@ -26,9 +32,15 @@ namespace Cinema.Infrastructure.Repositories
 
 		public void Log(string message)
 		{
-		
-			string logMessage = $"{DateTime.Now} - {GetLocalIpAdress()} - {message}";
-			File.AppendAllText(logFilePath, logMessage + Environment.NewLine);
+			try
+			{
+				string logMessage = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - {GetLocalIpAdress()} - {message}";
+				File.AppendAllText(logFilePath, logMessage + Environment.NewLine, Encoding.UTF8);
+			}
+			catch
+			{
+				// Logging must never terminate a cinema operation.
+			}
 		}
 
 	}

@@ -1,5 +1,4 @@
-﻿
-using Cinema.Application.Services.Implementations;
+﻿using Cinema.Application.Services.Implementations;
 using Cinema.Application.Services.Interfaces;
 using Cinema.Domain.Models;
 using Cinema.Infrastructure.Repositories;
@@ -8,182 +7,153 @@ namespace Cinema.UI.Menus;
 
 public class AdminMenu
 {
-    private readonly IBookingService _bookingService;
+    private readonly IBookingService? _bookingService;
+    private readonly CinemaService? _cinemaService;
     private readonly LogRepository? _logRepository;
     private readonly string _adminUsername;
 
-    public AdminMenu(
-        IBookingService bookingService,
-        string adminUsername,
-        LogRepository? logRepository = null)
+    public AdminMenu(IBookingService bookingService, string adminUsername, LogRepository? logRepository = null)
     {
         _bookingService = bookingService;
         _adminUsername = adminUsername;
         _logRepository = logRepository;
     }
 
+    public AdminMenu(CinemaService cinemaService)
+    {
+        _cinemaService = cinemaService;
+        _adminUsername = "admin";
+    }
+
     public void Show()
     {
+        if (_bookingService is null)
+            throw new InvalidOperationException("Booking service არ არის ინიციალიზებული.");
+
         while (true)
         {
             Console.WriteLine($"\n=== ადმინისტრატორის მენიუ ({_adminUsername}) ===");
             Console.WriteLine("1. ახალი ფილმისა და სეანსის დამატება");
-            Console.WriteLine("2. შემოსავლებისა და ბილეთების სტატისტიკა");
-            Console.WriteLine("3. ოპერაციების ლოგების ნახვა");
-            Console.WriteLine("0. გამოსვლა (Logout)");
+            Console.WriteLine("2. სტატისტიკა");
+            Console.WriteLine("3. ლოგების ნახვა");
+            Console.WriteLine("4. სეანსის გაუქმება");
+            Console.WriteLine("0. გამოსვლა");
             Console.Write("აირჩიეთ: ");
 
-            string? choice = Console.ReadLine()?.Trim();
-
-            try
+            switch (Console.ReadLine()?.Trim())
             {
-                switch (choice)
-                {
-                    case "1":
-                        AddMovieAndScreening();
-                        break;
-
-                    case "2":
-                        ShowStatistics();
-                        break;
-
-                    case "3":
-                        ShowLogs();
-                        break;
-
-                    case "0":
-                        _logRepository?.Log($"Admin {_adminUsername} logged out from AdminMenu.");
-                        return;
-
-                    default:
-                        Console.WriteLine("არასწორი არჩევანი.");
-                        break;
-                }
+                case "1": RunSafely(AddMovieAndScreening); break;
+                case "2": RunSafely(ShowStatistics); break;
+                case "3": RunSafely(ShowLogs); break;
+                case "4": RunSafely(CancelScreeningFromMenu); break;
+                case "0":
+                    _logRepository?.Log($"Admin {_adminUsername} logged out.");
+                    return;
+                default:
+                    Console.WriteLine("არასწორი არჩევანი.");
+                    break;
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"შეცდომა: {ex.Message}");
-            }
+        }
+    }
+
+    private static void RunSafely(Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"შეცდომა: {ex.Message}");
         }
     }
 
     private void AddMovieAndScreening()
     {
+        if (_bookingService is null)
+            throw new InvalidOperationException("Booking service არ არის ინიციალიზებული.");
+
         Console.Write("ფილმის სახელი: ");
-        string title = Console.ReadLine()?.Trim() ?? "";
-        if (string.IsNullOrWhiteSpace(title))
-        {
-            Console.WriteLine("ფილმის სახელი სავალდებულოა.");
-            return;
-        }
-
+        string title = Console.ReadLine()?.Trim() ?? string.Empty;
         Console.Write("ჟანრი: ");
-        string genre = Console.ReadLine()?.Trim() ?? "General";
-
-        Console.Write("ხანგრძლივობა (წუთებში): ");
-        if (!int.TryParse(Console.ReadLine(), out int duration) || duration <= 0)
-        {
-            Console.WriteLine("არასწორი ხანგრძლივობა.");
-            return;
-        }
-
-        Console.Write("დარბაზის სახელი (მაგ. Hall 1): ");
-        string hall = Console.ReadLine()?.Trim() ?? "Hall 1";
-        if (string.IsNullOrWhiteSpace(hall))
-            hall = "Hall 1";
-
-        Console.Write("სეანსის თარიღი და დრო (მაგ. 2026-12-20 19:30): ");
+        string genre = Console.ReadLine()?.Trim() ?? string.Empty;
+        Console.Write("ხანგრძლივობა წუთებში: ");
+        if (!int.TryParse(Console.ReadLine(), out int duration))
+            throw new ArgumentException("ხანგრძლივობა არასწორია.");
+        Console.Write("დარბაზი: ");
+        string hall = Console.ReadLine()?.Trim() ?? string.Empty;
+        Console.Write("თარიღი და დრო: ");
         if (!DateTime.TryParse(Console.ReadLine(), out DateTime startTime))
-        {
-            Console.WriteLine("არასწორი თარიღის ფორმატი.");
-            return;
-        }
-
-        Console.Write("ბილეთის საბაზისო ფასი (₾): ");
-        if (!decimal.TryParse(Console.ReadLine(), out decimal price) || price <= 0)
-        {
-            Console.WriteLine("არასწორი ფასი.");
-            return;
-        }
-
+            throw new ArgumentException("თარიღი ან დრო არასწორია.");
+        Console.Write("ფასი: ");
+        if (!decimal.TryParse(Console.ReadLine(), out decimal price))
+            throw new ArgumentException("ფასი არასწორია.");
         Console.Write("რიგების რაოდენობა: ");
-        if (!int.TryParse(Console.ReadLine(), out int rows) || rows <= 0)
-        {
-            Console.WriteLine("არასწორი რიგების რაოდენობა.");
-            return;
-        }
-
-        Console.Write("ადგილების რაოდენობა თითო რიგში: ");
-        if (!int.TryParse(Console.ReadLine(), out int seatsPerRow) || seatsPerRow <= 0)
-        {
-            Console.WriteLine("არასწორი ადგილების რაოდენობა.");
-            return;
-        }
+        if (!int.TryParse(Console.ReadLine(), out int rows))
+            throw new ArgumentException("რიგების რაოდენობა არასწორია.");
+        Console.Write("ადგილები თითო რიგში: ");
+        if (!int.TryParse(Console.ReadLine(), out int seatsPerRow))
+            throw new ArgumentException("ადგილების რაოდენობა არასწორია.");
 
         _bookingService.AddMovieWithScreening(
             _adminUsername, title, genre, duration, hall, startTime, price, rows, seatsPerRow);
-
-        Console.ForegroundColor = ConsoleColor.Green;
-        Console.WriteLine("ახალი ფილმი და სეანსი წარმატებით დაემატა და შეინახა.");
-        Console.ResetColor();
+        Console.WriteLine("ფილმი და სეანსი წარმატებით დაემატა.");
     }
 
     private void ShowStatistics()
     {
-        var summary = _bookingService.GetRevenueSummary();
+        if (_bookingService is null)
+            throw new InvalidOperationException("Booking service არ არის ინციალიზებული.");
 
-        Console.WriteLine("\n=== შემოსავლებისა და ბილეთების სტატისტიკა ===");
-        Console.WriteLine($"გაყიდული ბილეთების შემოსავალი: {summary.PurchasedRevenue:0.00} ₾");
-        Console.WriteLine($"დაჯავშნილი ბილეთების ღირებულება: {summary.ReservedAmount:0.00} ₾");
-        Console.WriteLine($"აქტიური ბილეთების რაოდენობა: {summary.ActiveCount}");
+        var summary = _bookingService.GetRevenueSummary();
+        Console.WriteLine($"გაყიდვების შემოსავალი: {summary.PurchasedRevenue:0.00} ₾");
+        Console.WriteLine($"რეზერვირებული თანხა: {summary.ReservedAmount:0.00} ₾");
+        Console.WriteLine($"აქტიური ჯავშნები: {summary.ActiveCount}");
+        Console.WriteLine($"ყველაზე პოპულარული ფილმი: {_bookingService.GetMostPopularMovie() ?? "მონაცემები არ არის"}");
     }
 
     private void ShowLogs()
     {
-        Console.WriteLine("\n=== სისტემის ლოგები ===");
-
-        if (_logRepository is null)
+        string path = Path.Combine(AppContext.BaseDirectory, "Data", "logs.txt");
+        if (!File.Exists(path))
         {
-            Console.WriteLine("LogRepository არ არის მიბმული.");
+            Console.WriteLine("ლოგების ფაილი ჯერ არ არსებობს.");
             return;
         }
 
-        
-        string logFilePath = Path.Combine(AppContext.BaseDirectory, "Data", "logs.txt");
-        if (!File.Exists(logFilePath))
-        {
-            Console.WriteLine("ლოგების ფაილი ჯერ ცარიელია ან არ მოიძებნა.");
-            return;
-        }
-
-        var lines = File.ReadAllLines(logFilePath).TakeLast(25);
-        foreach (var line in lines)
-        {
+        foreach (string line in File.ReadLines(path).TakeLast(25))
             Console.WriteLine(line);
-        }
-
-
     }
-        private readonly CinemaService _cinemaService;
 
-        public AdminMenu(CinemaService cinemaService)
-        {
-            _cinemaService = cinemaService;
-        }
+    private void CancelScreeningFromMenu()
+    {
+        if (_bookingService is null)
+            throw new InvalidOperationException("Booking service არ არის ინიციალიზებული.");
 
-        public Movie AddMovie(string title, string genre, int durationMinutes, string ageRating)
-            => _cinemaService.AddMovie(title, genre, durationMinutes, ageRating);
-
-        public void EditMovie(string movieId, string title, string genre, int durationMinutes, string ageRating)
-            => _cinemaService.EditMovie(movieId, title, genre, durationMinutes, ageRating);
-
-        public void DeleteMovie(string movieId)
-            => _cinemaService.DeleteMovie(movieId);
-
-        public Screening CreateScreening(string movieId, string hallName, DateTime startTime, decimal basePrice)
-            => _cinemaService.CreateScreening(movieId, hallName, startTime, basePrice);
-
-        public void CancelScreening(string screeningId)
-            => _cinemaService.CancelScreening(screeningId);
+        Console.Write("სეანსის ID: ");
+        string screeningId = Console.ReadLine()?.Trim() ?? string.Empty;
+        _bookingService.CancelScreening(_adminUsername, screeningId);
+        Console.WriteLine("სეანსი, ჯავშნები და ადგილები გაუქმდა.");
     }
+
+    public Movie AddMovie(string title, string genre, int durationMinutes, string ageRating) =>
+        (_cinemaService ?? throw new InvalidOperationException("Cinema service არ არის ინიციალიზებული."))
+        .AddMovie(title, genre, durationMinutes, ageRating);
+
+    public void EditMovie(string movieId, string title, string genre, int durationMinutes, string ageRating) =>
+        (_cinemaService ?? throw new InvalidOperationException("Cinema service არ არის ინიციალიზებული."))
+        .EditMovie(movieId, title, genre, durationMinutes, ageRating);
+
+    public void DeleteMovie(string movieId) =>
+        (_cinemaService ?? throw new InvalidOperationException("Cinema service არ არის ინ初始化ებული."))
+        .DeleteMovie(movieId);
+
+    public Screening CreateScreening(string movieId, string hallName, DateTime startTime, decimal basePrice) =>
+        (_cinemaService ?? throw new InvalidOperationException("Cinema service არ არის ინიციალიზებული."))
+        .CreateScreening(movieId, hallName, startTime, basePrice);
+
+    public void CancelScreening(string screeningId) =>
+        (_cinemaService ?? throw new InvalidOperationException("Cinema service არ არის ინციალიზებული."))
+        .CancelScreening(screeningId);
+}
 

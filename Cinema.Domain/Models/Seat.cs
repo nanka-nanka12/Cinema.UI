@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using System.Text.Json.Serialization;
 
 namespace Cinema.Domain.Models
 {
@@ -9,9 +7,29 @@ namespace Cinema.Domain.Models
 
         public int Row { get; set; }
         public int Number { get; set; }
-        public bool IsOccupied { get; set; }
-        public string? TicketCode { get; set; }
+        [JsonInclude]
+        public bool IsOccupied { get; private set; }
+
+        [JsonInclude]
+        public string? TicketCode { get; private set; }
         public string Code => $"R{Row}S{Number}";
+
+        public void Book(string ticketCode)
+        {
+            if (IsOccupied)
+                throw new InvalidOperationException($"ადგილი {Code} უკვე დაკავებულია.");
+            if (string.IsNullOrWhiteSpace(ticketCode))
+                throw new ArgumentException("ბილეთის კოდი სავალდებულოა.", nameof(ticketCode));
+
+            IsOccupied = true;
+            TicketCode = ticketCode;
+        }
+
+        public void Cancel()
+        {
+            IsOccupied = false;
+            TicketCode = null;
+        }
     }
 }
 

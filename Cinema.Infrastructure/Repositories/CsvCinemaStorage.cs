@@ -19,6 +19,21 @@
 
         private string PathFor(string fileName) => Path.Combine(_dataDir, fileName);
 
+        private static int ParseInt(string value, string field) =>
+            int.TryParse(value, out var result)
+                ? result
+                : throw new InvalidDataException($"არასწორი რიცხვი ველში '{field}': {value}");
+
+        private static decimal ParseDecimal(string value, string field) =>
+            decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var result)
+                ? result
+                : throw new InvalidDataException($"არასწორი ფასი ველში '{field}': {value}");
+
+        private static DateTime ParseDate(string value, string field) =>
+            DateTime.TryParse(value, null, DateTimeStyles.RoundtripKind, out var result)
+                ? result
+                : throw new InvalidDataException($"არასწორი თარიღი ველში '{field}': {value}");
+
         public List<Movie> LoadMovies()
         {
             var path = PathFor("movies.csv");
@@ -35,7 +50,7 @@
                         Id = p[0],
                         Title = p[1],
                         Genre = p[2],
-                        DurationMinutes = int.Parse(p[3]),
+                        DurationMinutes = ParseInt(p[3], "DurationMinutes"),
                         AgeRating = p.Length > 4 ? p[4] : "PG-13"
                     };
                 })
@@ -65,11 +80,13 @@
                     string screeningId = p[0];
                     var seat = new Seat
                     {
-                        Row = int.Parse(p[1]),
-                        Number = int.Parse(p[2]),
-                        IsOccupied = bool.Parse(p[3]),
-                        TicketCode = p.Length > 4 && !string.IsNullOrEmpty(p[4]) ? p[4] : null
+                        Row = ParseInt(p[1], "Row"),
+                        Number = ParseInt(p[2], "Number")
                     };
+                    if (!bool.TryParse(p[3], out var occupied))
+                        throw new InvalidDataException($"არასწორი მნიშვნელობა ველში 'IsOccupied': {p[3]}");
+                    if (occupied)
+                        seat.Book(p.Length > 4 && !string.IsNullOrWhiteSpace(p[4]) ? p[4] : $"RESTORED-{screeningId}-{seat.Code}");
 
                     if (!seatsByScreening.TryGetValue(screeningId, out var list))
                     {
@@ -93,8 +110,8 @@
                         MovieId = p[1],
                         MovieTitle = p[2],
                         HallName = p[3],
-                        StartTime = DateTime.Parse(p[4], null, DateTimeStyles.RoundtripKind),
-                        BasePrice = decimal.Parse(p[5], CultureInfo.InvariantCulture),
+                        StartTime = ParseDate(p[4], "StartTime"),
+                        BasePrice = ParseDecimal(p[5], "BasePrice"),
                         Seats = seatsByScreening.TryGetValue(id, out var seats) ? seats : new()
                     };
                 })
@@ -138,11 +155,13 @@
                         UserEmail = p[3],
                         ScreeningId = p[4],
                         MovieTitle = p[5],
-                        ScreeningTime = DateTime.Parse(p[6], null, DateTimeStyles.RoundtripKind),
+                        ScreeningTime = ParseDate(p[6], "ScreeningTime"),
                         SeatCode = p[7],
-                        Price = decimal.Parse(p[8], CultureInfo.InvariantCulture),
-                        Status = Enum.Parse<Booking.BookingStatus>(p[9]),
-                        CreatedAt = DateTime.Parse(p[10], null, DateTimeStyles.RoundtripKind)
+                        Price = ParseDecimal(p[8], "Price"),
+                        Status = Enum.TryParse<Booking.BookingStatus>(p[9], out var status)
+                            ? status
+                            : throw new InvalidDataException($"არასწორი სტატუსი: {p[9]}"),
+                        CreatedAt = ParseDate(p[10], "CreatedAt")
                     };
                 })
                 .ToList();

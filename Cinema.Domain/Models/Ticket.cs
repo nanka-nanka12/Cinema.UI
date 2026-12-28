@@ -13,6 +13,11 @@ namespace Cinema.Domain.Models
         public decimal Price { get; set; }
         public DateTime PurchasedAt { get; set; } = DateTime.UtcNow;
         public abstract string TicketType { get; }
+
+        public virtual decimal CalculatePrice() => Math.Max(0m, Price);
+
+        public virtual string PrintTicket() =>
+            $"{TicketType} ticket | Code: {Code} | Price: {CalculatePrice():0.00} | Purchased: {PurchasedAt:g}";
     }
 }
 

@@ -18,6 +18,8 @@ namespace Cinema.Domain.Models
 
 		public UserRole Role { get; set; } = UserRole.User;
 
+		public virtual string DisplayMenu() => "Customer menu";
+
 		public override string? ToString()
 		{
 			return $"{Id}|{UserName}|{Email}|{Password}|{IsActive}|{VerificationCode}|{IsVerified}|{Role}";

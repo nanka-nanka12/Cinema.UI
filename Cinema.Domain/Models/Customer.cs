@@ -4,7 +4,10 @@ using System.Text;
 
 namespace Cinema.Domain.Models
 {
-    internal class Customer
+    public class Customer : User
     {
+        public Customer() => Role = UserRole.User;
+
+        public override string DisplayMenu() => "Customer menu";
     }
 }

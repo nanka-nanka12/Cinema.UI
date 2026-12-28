@@ -10,12 +10,22 @@ namespace Cinema.Infrastructure.Repositories
 	public class UserRespository : IUserRepository
 	{
 
-		private readonly string _path = "C:\\Users\\User\\source\\repos\\Cinema.UIhh\\Cinema.Infrastructure\\Data\\User.txt";
+		private readonly string _path;
+
+		public UserRespository(string? path = null)
+		{
+			_path = path ?? Path.Combine(AppContext.BaseDirectory, "Data", "User.txt");
+			string? directory = Path.GetDirectoryName(_path);
+			if (!string.IsNullOrWhiteSpace(directory))
+				Directory.CreateDirectory(directory);
+			if (!File.Exists(_path))
+				File.WriteAllText(_path, string.Empty);
+		}
 
 
 		public void AddUser(User user)
 		{
-			int maxId = GetAllUsers ().Max(x => x.Id);
+			int maxId = GetAllUsers().Select(x => x.Id).DefaultIfEmpty(0).Max();
 			user.Id = maxId + 1;
 			File.AppendAllLines(_path, [user.ToString()]);
 		}
@@ -23,24 +33,27 @@ namespace Cinema.Infrastructure.Repositories
 
 		public List<User> GetAllUsers()
 		{
-			List<User> users = new();
-
-			var lines = File.ReadAllLines(_path);
-			foreach (var item in lines)
+			var users = new List<User>();
+			foreach (var line in File.ReadAllLines(_path).Where(line => !string.IsNullOrWhiteSpace(line)))
 			{
-				var parts = item.Split("|");
-				User user = new();
-				user.Id = int.Parse(parts[0]);
-				user.UserName = parts[1];
-				user.Email = parts[2];
-				user.Password = parts[3];
-				user.IsActive = bool.Parse(parts[4]);
-				user.VerificationCode = parts[5];
-				user.IsVerified = bool.Parse(parts[6]);
-				user.Role = (UserRole)Enum.Parse(typeof(UserRole), parts[7]);
-				users.Add(user);
-			}
+				var parts = line.Split('|');
+				if (parts.Length != 8 || !int.TryParse(parts[0], out var id) ||
+					!bool.TryParse(parts[4], out var active) || !bool.TryParse(parts[6], out var verified) ||
+					!Enum.TryParse<UserRole>(parts[7], out var role))
+					throw new InvalidDataException($"მომხმარებლის ჩანაწერი დაზიანებულია: {line}");
 
+				users.Add(new User
+				{
+					Id = id,
+					UserName = parts[1],
+					Email = parts[2],
+					Password = parts[3],
+					IsActive = active,
+					VerificationCode = parts[5],
+					IsVerified = verified,
+					Role = role
+				});
+			}
 			return users;
 		}
 
