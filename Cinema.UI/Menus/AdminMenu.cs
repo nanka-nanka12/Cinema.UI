@@ -148,7 +148,7 @@ public class AdminMenu
             return;
         }
 
-        // თუ LogRepository-ში სხვა მეთოდის სახელი გაქვს (მაგ. GetAllLogs / ReadLogs), შეცვალე აქ
+        
         string logFilePath = Path.Combine(AppContext.BaseDirectory, "Data", "logs.txt");
         if (!File.Exists(logFilePath))
         {

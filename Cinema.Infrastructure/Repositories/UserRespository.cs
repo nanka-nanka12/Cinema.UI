@@ -10,7 +10,7 @@ namespace Cinema.Infrastructure.Repositories
 	public class UserRespository : IUserRepository
 	{
 
-		private readonly string _path = "C:\\Users\\l4nst\\Desktop\\Cinema.UI\\Cinema.Infrastructure\\Data\\User.txt";
+		private readonly string _path = "C:\\Users\\User\\source\\repos\\Cinema.UIhh\\Cinema.Infrastructure\\Data\\User.txt";
 
 
 		public void AddUser(User user)
@@ -57,12 +57,11 @@ namespace Cinema.Infrastructure.Repositories
 
 
 
-		///  გაარკვიეთ რატომ არ იშლება
 		public void UpdateUser(User user)
 		{
 			var users = GetAllUsers();
 
-			//var existingUser = GetUserById(user.Id);
+		
 
 			var existingUser = users.FirstOrDefault(u => u.Id == user.Id);
 			existingUser.UserName = user.UserName;
