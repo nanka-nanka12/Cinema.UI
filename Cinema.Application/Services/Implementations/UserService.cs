@@ -27,6 +27,8 @@ namespace Cinema.Application.Services.Implementations
 		public void RegisterUser(User user)
 		{
             if (user is null) throw new ArgumentNullException(nameof(user));
+            user.UserName = user.UserName?.Trim();
+            user.Email = user.Email?.Trim();
             if (string.IsNullOrWhiteSpace(user.UserName) || string.IsNullOrWhiteSpace(user.Email))
                 throw new ArgumentException("მომხმარებლის სახელი და ელფოსტა სავალდებულოა.");
             if (string.IsNullOrWhiteSpace(user.Password))
@@ -35,6 +37,8 @@ namespace Cinema.Application.Services.Implementations
                 throw new ArgumentException("ელფოსტის ფორმატი არასწორია.");
             if (_userRepository.GetUserByEmail(user.Email) != null)
                 throw new InvalidOperationException("ამ ელფოსტით მომხმარებელი უკვე არსებობს.");
+            if (_userRepository.GetUserByUserName(user.UserName) != null)
+                throw new InvalidOperationException("ეს მომხმარებლის სახელი უკვე დაკავებულია.");
 
             try
             {

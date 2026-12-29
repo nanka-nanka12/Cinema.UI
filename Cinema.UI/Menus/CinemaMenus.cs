@@ -51,15 +51,16 @@ namespace Cinema.UI.Menus
         {
             while (true)
             {
-                Console.WriteLine("\n=== მომხმარებლის მენიუ ===");
-                Console.WriteLine("1. ფილმებისა და სეანსების ნახვა");
-                Console.WriteLine("2. დარბაზის სქემის ნახვა");
-                Console.WriteLine("3. ადგილის დაჯავშნა");
-                Console.WriteLine("4. ბილეთის ყიდვა (ჯავშნის ID-ით)");
-                Console.WriteLine("5. ჩემი ჯავშნების ნახვა");
-                Console.WriteLine("6. ჯავშნის გაუქმება");
-                Console.WriteLine("0. გამოსვლა");
-                Console.Write("აირჩიეთ: ");
+                Console.WriteLine("\n=== CUSTOMER MENU ===");
+                Console.WriteLine("1. View movies and screenings");
+                Console.WriteLine("2. View hall map");
+                Console.WriteLine("3. Reserve a seat");
+                Console.WriteLine("4. Buy a ticket (booking ID)");
+                Console.WriteLine("5. View my bookings");
+                Console.WriteLine("6. Cancel a booking");
+                Console.WriteLine("7. Search screenings");
+                Console.WriteLine("0. Logout");
+                Console.Write("Choose: ");
 
                 string choice = Console.ReadLine() ?? string.Empty;
 
@@ -72,33 +73,33 @@ namespace Cinema.UI.Menus
                             break;
 
                         case "2":
-                            Console.Write("შეიყვანეთ სეანსის ID: ");
+                            Console.Write("Enter screening ID: ");
                             string hallScreeningId = (Console.ReadLine() ?? string.Empty).Trim();
                             _userMenu.ShowHall(hallScreeningId);
                             break;
 
                         case "3":
-                            Console.Write("შეიყვანეთ სეანსის ID: ");
+                            Console.Write("Enter screening ID: ");
                             string bookScreeningId = (Console.ReadLine() ?? string.Empty).Trim();
-                            Console.Write("რიგი: ");
+                            Console.Write("Row: ");
                             int row = int.Parse(Console.ReadLine() ?? "0");
-                            Console.Write("ადგილის ნომერი: ");
+                            Console.Write("Seat number: ");
                             int seatNumber = int.Parse(Console.ReadLine() ?? "0");
 
                             var booking = _userMenu.ReserveSeat(user, bookScreeningId, row, seatNumber);
                             _storage.SaveScreeningsAndSeats(_screenings);
                             _storage.SaveBookings(_bookings);
-                            Console.WriteLine($"დაიჯავშნა! ჯავშნის ID: {booking.Id} | კოდი: {booking.TicketCode} | ფასი: {booking.Price}");
+                            Console.WriteLine($"Seat reserved! Booking ID: {booking.Id} | Code: {booking.TicketCode} | Price: {booking.Price}");
                             break;
 
                         case "4":
-                            Console.Write("შეიყვანეთ ჯავშნის ID: ");
+                            Console.Write("Enter booking ID: ");
                             string buyBookingId = (Console.ReadLine() ?? string.Empty).Trim();
 
                             var ticket = _userMenu.PurchaseTicket(user.UserName, buyBookingId);
                             _storage.SaveBookings(_bookings);
                             _storage.SaveTickets(_tickets);
-                            Console.WriteLine($"ბილეთი შეძენილია! ტიპი: {ticket.TicketType} | კოდი: {ticket.Code} | ფასი: {ticket.Price}");
+                            Console.WriteLine($"Ticket purchased! Type: {ticket.TicketType} | Code: {ticket.Code} | Price: {ticket.Price}");
                             break;
 
                         case "5":
@@ -117,13 +118,38 @@ namespace Cinema.UI.Menus
                             break;
 
                         case "6":
-                            Console.Write("შეიყვანეთ გასაუქმებელი ჯავშნის ID: ");
+                            Console.Write("Enter booking ID to cancel: ");
                             string cancelBookingId = (Console.ReadLine() ?? string.Empty).Trim();
 
                             _userMenu.CancelMyBooking(user.UserName, cancelBookingId);
                             _storage.SaveScreeningsAndSeats(_screenings);
                             _storage.SaveBookings(_bookings);
-                            Console.WriteLine("ჯავშანი გაუქმდა და ადგილი გათავისუფლდა.");
+                            Console.WriteLine("Booking cancelled and seat released.");
+                            break;
+
+                        case "7":
+                            Console.Write("Genre (optional): ");
+                            string genre = Console.ReadLine()?.Trim() ?? string.Empty;
+                            Console.Write("Movie title (optional): ");
+                            string title = Console.ReadLine()?.Trim() ?? string.Empty;
+                            Console.Write("Date yyyy-MM-dd (optional): ");
+                            string dateText = Console.ReadLine()?.Trim() ?? string.Empty;
+                            DateTime? date = null;
+                            if (string.IsNullOrWhiteSpace(dateText))
+                            {
+                                date = null;
+                            }
+                            else if (DateTime.TryParse(dateText, out DateTime parsedDate))
+                            {
+                                date = parsedDate;
+                            }
+                            else
+                            {
+                                Console.WriteLine("თარიღის ფორმატი არასწორია.");
+                                break;
+                            }
+
+                            _userMenu.SearchScreenings(genre, title, date);
                             break;
 
                         case "0":

@@ -71,8 +71,20 @@ namespace Cinema.Application.Services.Implementations
 
           public Booking BookSeat(User user, string screeningId, int row, int number, decimal vipMultiplier = 1.5m)
         {
+            if (user is null || string.IsNullOrWhiteSpace(user.UserName) || string.IsNullOrWhiteSpace(user.Email))
+                throw new ArgumentException("მომხმარებლის მონაცემები სავალდებულოა.");
+            if (row <= 0 || number <= 0)
+                throw new ArgumentOutOfRangeException(nameof(row), "რიგი და ადგილის ნომერი დადებითი უნდა იყოს.");
+            if (vipMultiplier < 1m || vipMultiplier > 10m)
+                throw new ArgumentOutOfRangeException(nameof(vipMultiplier), "VIP ფასის კოეფიციენტი არასწორია.");
+
             var screening = _screenings.FirstOrDefault(s => s.Id == screeningId)
                 ?? throw new KeyNotFoundException("სეანსი ვერ მოიძებნა.");
+
+            if (screening.IsCancelled || screening.StartTime <= DateTime.Now)
+                throw new InvalidOperationException("წარსულ ან გაუქმებულ სეანსზე დაჯავშნა შეუძლებელია.");
+            if (screening.BasePrice <= 0)
+                throw new InvalidOperationException("სეანსის ფასი დადებითი უნდა იყოს.");
 
             var seat = screening.Seats.FirstOrDefault(s => s.Row == row && s.Number == number)
                 ?? throw new KeyNotFoundException("მითითებული ადგილი არ არსებობს.");
@@ -83,6 +95,8 @@ namespace Cinema.Application.Services.Implementations
             int maxRow = screening.Seats.Count > 0 ? screening.Seats.Max(s => s.Row) : 0;
             bool isVip = maxRow > 0 && seat.Row == maxRow;
             decimal seatPrice = isVip ? Math.Round(screening.BasePrice * vipMultiplier, 2) : screening.BasePrice;
+            if (seatPrice <= 0)
+                throw new InvalidOperationException("ჯავშნის ფასი დადებითი უნდა იყოს.");
 
             var booking = new Booking
             {
@@ -223,8 +237,24 @@ namespace Cinema.Application.Services.Implementations
             int rows = 5,
             int seatsPerRow = 8)
         {
+            if (string.IsNullOrWhiteSpace(movieId) || string.IsNullOrWhiteSpace(hallName))
+                throw new ArgumentException("ფილმის ID და დარბაზი სავალდებულოა.");
+            if (startTime <= DateTime.Now)
+                throw new ArgumentException("ახალი სეანსი წარსულში ვერ დაინიშნება.");
+            if (basePrice <= 0)
+                throw new ArgumentException("ფასი დადებითი უნდა იყოს.");
+
             var movie = _movies.FirstOrDefault(m => m.Id == movieId)
                 ?? throw new KeyNotFoundException("ფილმი ვერ მოიძებნა.");
+            const int defaultDurationMinutes = 180;
+            DateTime endTime = startTime.AddMinutes(defaultDurationMinutes);
+            bool overlaps = _screenings.Any(s =>
+                !s.IsCancelled &&
+                string.Equals(s.HallName, hallName.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                startTime < s.StartTime.AddMinutes(defaultDurationMinutes) &&
+                endTime > s.StartTime);
+            if (overlaps)
+                throw new InvalidOperationException("ამ დარბაზში სეანსები ერთმანეთს გადაფარავს.");
 
             var screening = new Screening
             {

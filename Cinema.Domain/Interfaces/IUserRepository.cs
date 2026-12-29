@@ -11,6 +11,7 @@ namespace Cinema.Domain.Interfaces
 
 		User GetUserById(int id);
 		User GetUserByEmail(string email);
+		User GetUserByUserName(string userName);
 		void UpdateUser(User user);
 		void DeleteUser(int id);
 	}

@@ -9,7 +9,10 @@ namespace Cinema.Application.Services.Implementations
     {
         public static decimal ApplyDiscount(decimal basePrice, string? promoCode)
         {
-            decimal safeBasePrice = Math.Max(0m, basePrice);
+            if (basePrice <= 0)
+                throw new ArgumentOutOfRangeException(nameof(basePrice), "ფასი დადებითი უნდა იყოს.");
+
+            decimal safeBasePrice = basePrice;
 
             if (string.IsNullOrWhiteSpace(promoCode))
                 return Math.Round(safeBasePrice, 2);
@@ -25,7 +28,10 @@ namespace Cinema.Application.Services.Implementations
                 _ => safeBasePrice
             };
 
-            return Math.Round(Math.Max(0m, discountedPrice), 2);
+            if (discountedPrice < 0 || discountedPrice > safeBasePrice)
+                throw new InvalidOperationException("ფასდაკლების შედეგი დასაშვებ დიაპაზონში არ არის.");
+
+            return Math.Round(discountedPrice, 2);
         }
     }
 }

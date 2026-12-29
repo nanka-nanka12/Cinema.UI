@@ -8,15 +8,11 @@ namespace Cinema.Infrastructure.Repositories
 	public class LogRepository
 	{
 
-		private readonly string logFilePath;
+        private readonly string logFilePath = Path.GetFullPath(Path.Combine(
 
-		public LogRepository(string? path = null)
-		{
-			logFilePath = path ?? Path.Combine(AppContext.BaseDirectory, "Data", "logs.txt");
-			Directory.CreateDirectory(Path.GetDirectoryName(logFilePath)!);
-		}
+         AppContext.BaseDirectory, "..", "..", "..", "..", "Cinema.Infrastructure", "Data", "logs.txt"));
 
-		static string GetLocalIpAdress()
+        static string GetLocalIpAdress()
 		{
 			var host = System.Net.Dns.GetHostEntry(System.Net.Dns.GetHostName());
 			foreach (var ip in host.AddressList)

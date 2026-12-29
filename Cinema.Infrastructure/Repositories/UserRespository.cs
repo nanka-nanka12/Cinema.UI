@@ -10,11 +10,16 @@ namespace Cinema.Infrastructure.Repositories
 	public class UserRespository : IUserRepository
 	{
 
-		private readonly string _path;
+        //private readonly string _path;
+        private readonly string _path = Path.GetFullPath(Path.Combine(
 
+     AppContext.BaseDirectory, "..", "..", "..", "..", "Cinema.Infrastructure", "Data", "User.txt"));
 		public UserRespository(string? path = null)
+
 		{
-			_path = path ?? Path.Combine(AppContext.BaseDirectory, "Data", "User.txt");
+			if (!string.IsNullOrWhiteSpace(path))
+				_path = Path.GetFullPath(path);
+
 			string? directory = Path.GetDirectoryName(_path);
 			if (!string.IsNullOrWhiteSpace(directory))
 				Directory.CreateDirectory(directory);
@@ -65,7 +70,13 @@ namespace Cinema.Infrastructure.Repositories
 		public User GetUserByEmail(string email)
 		{
 			var users = GetAllUsers();
-			return users.FirstOrDefault(u => u.Email == email);
+			return users.FirstOrDefault(u => string.Equals(u.Email, email, StringComparison.OrdinalIgnoreCase));
+		}
+
+		public User GetUserByUserName(string userName)
+		{
+			return GetAllUsers().FirstOrDefault(u =>
+				string.Equals(u.UserName, userName, StringComparison.OrdinalIgnoreCase));
 		}
 
 

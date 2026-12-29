@@ -1,0 +1,6 @@
+Id,TicketCode,Username,UserEmail,ScreeningId,MovieTitle,ScreeningTime,SeatCode,Price,Status,CreatedAt
+"","STD-108096","nnn","vvhliz60686@hekyl.com","41151C","Harry Potter",2026-12-30T10:00:00.0000000-08:00,"R4S5",12,Reserved,2026-12-29T14:31:45.0648318Z
+"","STD-491387","nnn","vvhliz60686@hekyl.com","41151C","Harry Potter",2026-12-30T10:00:00.0000000-08:00,"R1S6",12,Reserved,2026-12-29T14:36:19.5277967Z
+"2BED3D90","VIP-983464","nnn","vvhliz60686@hekyl.com","41151C","Harry Potter",2026-12-30T10:00:00.0000000-08:00,"R5S8",18.0,Purchased,2026-12-29T14:40:40.7456144Z
+"CB157F17","STD-759876","nnn","vvhliz60686@hekyl.com","71A903","The Sixth Sense",2026-12-30T16:00:00.0000000-08:00,"R3S5",15,Purchased,2026-12-29T14:45:09.5925382Z
+"623DC5A5","STD-252941","nnn","vvhliz60686@hekyl.com","0931E9","The Maze Runner",2026-12-30T12:00:00.0000000-08:00,"R2S4",13,Cancelled,2026-12-29T14:48:18.2689082Z

@@ -26,6 +26,11 @@ namespace Cinema.Infrastructure.Repositories
 			throw new NotImplementedException();
 		}
 
+		public User GetUserByUserName(string userName)
+		{
+			throw new NotImplementedException();
+		}
+
 		public User GetUserById(int id)
 		{
 			throw new NotImplementedException();

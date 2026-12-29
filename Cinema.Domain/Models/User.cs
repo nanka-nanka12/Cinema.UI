@@ -7,13 +7,13 @@ namespace Cinema.Domain.Models
 	public class User
 	{
 		public int Id { get; set; }
-		public string UserName { get; set; }
-		public string Email { get; set; }
-		public string Password { get; set; }
+		public string UserName { get; set; } = string.Empty;
+		public string Email { get; set; } = string.Empty;
+		public string Password { get; set; } = string.Empty;
 
 		public bool IsActive { get; set; }
 
-		public string VerificationCode { get; set; }
+		public string VerificationCode { get; set; } = string.Empty;
 		public bool IsVerified { get; set; }
 
 		public UserRole Role { get; set; } = UserRole.User;

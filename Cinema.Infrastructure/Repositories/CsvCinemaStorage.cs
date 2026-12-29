@@ -11,13 +11,23 @@
     {
         private readonly string _dataDir;
 
-        public CsvCinemaStorage(string dataDir = "Data")
+        public CsvCinemaStorage(string? dataDir = null)
         {
-            _dataDir = dataDir;
+            _dataDir = dataDir ?? Path.GetFullPath(Path.Combine(
+                AppContext.BaseDirectory, "..", "..", "..", "..",
+                "Cinema.Infrastructure", "Data"));
             Directory.CreateDirectory(_dataDir);
         }
 
         private string PathFor(string fileName) => Path.Combine(_dataDir, fileName);
+
+        private static string[] RequireFields(string line, string fileName, int minimumFields)
+        {
+            var fields = SplitCsvLine(line);
+            if (fields.Length < minimumFields)
+                throw new InvalidDataException($"დაზიანებული ჩანაწერი ფაილში '{fileName}': {line}");
+            return fields;
+        }
 
         private static int ParseInt(string value, string field) =>
             int.TryParse(value, out var result)
@@ -44,7 +54,7 @@
                 .Where(l => !string.IsNullOrWhiteSpace(l))
                 .Select(line =>
                 {
-                    var p = SplitCsvLine(line);
+                    var p = RequireFields(line, "movies.csv", 4);
                     return new Movie
                     {
                         Id = p[0],
@@ -76,7 +86,7 @@
             {
                 foreach (var line in File.ReadAllLines(seatsPath).Skip(1).Where(l => !string.IsNullOrWhiteSpace(l)))
                 {
-                    var p = SplitCsvLine(line);
+                    var p = RequireFields(line, "seats.csv", 4);
                     string screeningId = p[0];
                     var seat = new Seat
                     {
@@ -102,7 +112,7 @@
                 .Where(l => !string.IsNullOrWhiteSpace(l))
                 .Select(line =>
                 {
-                    var p = SplitCsvLine(line);
+                    var p = RequireFields(line, "screenings.csv", 6);
                     string id = p[0];
                     return new Screening
                     {
@@ -146,7 +156,7 @@
                 .Where(l => !string.IsNullOrWhiteSpace(l))
                 .Select(line =>
                 {
-                    var p = SplitCsvLine(line);
+                    var p = RequireFields(line, "bookings.csv", 10);
                     return new Booking
                     {
                         Id = p[0],

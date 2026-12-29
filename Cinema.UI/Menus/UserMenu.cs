@@ -23,7 +23,30 @@ namespace Cinema.UI.Menus
 
             public void ShowScreenings()
             {
-                foreach (var item in _cinemaService.GetScreeningsOverview())
+                PrintScreenings(_cinemaService.GetScreeningsOverview());
+            }
+
+            public void SearchScreenings(string? genre, string? title, DateTime? date)
+            {
+                var results = _cinemaService.GetScreeningsOverview()
+                    .Where(item =>
+                        (string.IsNullOrWhiteSpace(genre) || item.Genre.Contains(genre.Trim(), StringComparison.OrdinalIgnoreCase)) &&
+                        (string.IsNullOrWhiteSpace(title) || item.Title.Contains(title.Trim(), StringComparison.OrdinalIgnoreCase)) &&
+                        (!date.HasValue || item.Date == date.Value.ToString("yyyy-MM-dd")))
+                    .ToList();
+
+                if (results.Count == 0)
+                {
+                    Console.WriteLine("მითითებული კრიტერიუმებით სეანსი ვერ მოიძებნა.");
+                    return;
+                }
+
+                PrintScreenings(results);
+            }
+
+            private static void PrintScreenings(IEnumerable<ScreeningOverviewItem> screenings)
+            {
+                foreach (var item in screenings)
                 {
                     Console.WriteLine(
                         $"{item.ScreeningId} | {item.Title} ({item.Genre}, {item.DurationMinutes} წთ, {item.AgeRating}) | " +

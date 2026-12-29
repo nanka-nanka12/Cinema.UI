@@ -14,7 +14,7 @@
       
 
        
-            public string Id { get; set; } = string.Empty;
+            public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
             public string Username { get; set; } = string.Empty;
             public string UserEmail { get; set; } = string.Empty;
             public string ScreeningId { get; set; } = string.Empty;
