@@ -171,111 +171,156 @@ namespace Cinema.UI.Menus
         {
             while (true)
             {
-                Console.WriteLine("\n=== ადმინისტრატორის მენიუ ===");
-                Console.WriteLine("1. ფილმის დამატება");
-                Console.WriteLine("2. ფილმის რედაქტირება");
-                Console.WriteLine("3. ფილმის წაშლა");
-                Console.WriteLine("4. სეანსის შექმნა");
-                Console.WriteLine("5. სეანსის გაუქმება");
-                Console.WriteLine("6. სეანსების ნახვა");
-                Console.WriteLine("0. გამოსვლა");
-                Console.Write("აირჩიეთ: ");
+                Console.WriteLine("\n=== ADMIN MENU ===");
+                Console.WriteLine("1. Add movie");
+                Console.WriteLine("2. Edit movie");
+                Console.WriteLine("3. Delete movie");
+                Console.WriteLine("4. Create screening");
+                Console.WriteLine("5. Cancel screening");
+                Console.WriteLine("6. View movies and screenings");
+                Console.WriteLine("0. Logout");
+                Console.Write("Choose: ");
 
-                string choice = Console.ReadLine() ?? string.Empty;
-
-                try
+                switch (Console.ReadLine()?.Trim())
                 {
-                    switch (choice)
-                    {
-                        case "1":
-                            Console.Write("სათაური: ");
-                            string title = Console.ReadLine() ?? string.Empty;
-                            Console.Write("ჟანრი: ");
-                            string genre = Console.ReadLine() ?? string.Empty;
-                            Console.Write("ხანგრძლივობა (წთ): ");
-                            int duration = int.Parse(Console.ReadLine() ?? "0");
-                            Console.Write("ასაკობრივი შეზღუდვა (მაგ. PG-13): ");
-                            string rating = Console.ReadLine() ?? "PG-13";
-
-                            var movie = _adminMenu.AddMovie(title, genre, duration, rating);
-                            _storage.SaveMovies(_movies);
-                            Console.WriteLine($"ფილმი დაემატა! ID: {movie.Id}");
-                            break;
-
-                        case "2":
-                            Console.Write("შეიყვანეთ ფილმის ID: ");
-                            string editId = (Console.ReadLine() ?? string.Empty).Trim();
-                            Console.Write("ახალი სათაური: ");
-                            string newTitle = Console.ReadLine() ?? string.Empty;
-                            Console.Write("ახალი ჟანრი: ");
-                            string newGenre = Console.ReadLine() ?? string.Empty;
-                            Console.Write("ახალი ხანგრძლივობა (წთ): ");
-                            int newDuration = int.Parse(Console.ReadLine() ?? "0");
-                            Console.Write("ახალი ასაკობრივი შეზღუდვა: ");
-                            string newRating = Console.ReadLine() ?? "PG-13";
-
-                            _adminMenu.EditMovie(editId, newTitle, newGenre, newDuration, newRating);
-                            _storage.SaveMovies(_movies);
-                            _storage.SaveScreeningsAndSeats(_screenings);
-                            Console.WriteLine("ფილმი განახლდა.");
-                            break;
-
-                        case "3":
-                            Console.Write("შეიყვანეთ წასაშლელი ფილმის ID: ");
-                            string deleteId = (Console.ReadLine() ?? string.Empty).Trim();
-
-                            _adminMenu.DeleteMovie(deleteId);
-                            _storage.SaveMovies(_movies);
-                            _storage.SaveScreeningsAndSeats(_screenings);
-                            _storage.SaveBookings(_bookings);
-                            Console.WriteLine("ფილმი წაიშალა.");
-                            break;
-
-                        case "4":
-                            foreach (var m in _movies)
-                                Console.WriteLine($"ფილმი ID: {m.Id} | {m.Title} ({m.Genre}, {m.DurationMinutes} წთ)");
-
-                            Console.Write("შეიყვანეთ ფილმის ID: ");
-                            string movieId = (Console.ReadLine() ?? string.Empty).Trim();
-                            Console.Write("დარბაზის სახელი: ");
-                            string hallName = Console.ReadLine() ?? "Hall 1";
-                            Console.Write("დაწყების დრო (yyyy-MM-dd HH:mm): ");
-                            DateTime startTime = DateTime.Parse(Console.ReadLine() ?? string.Empty);
-                            Console.Write("საბაზისო ფასი: ");
-                            decimal basePrice = decimal.Parse(Console.ReadLine() ?? "0");
-
-                            var screening = _adminMenu.CreateScreening(movieId, hallName, startTime, basePrice);
-                            _storage.SaveScreeningsAndSeats(_screenings);
-                            Console.WriteLine($"სეანსი შეიქმნა! ID: {screening.Id}");
-                            break;
-
-                        case "5":
-                            Console.Write("შეიყვანეთ გასაუქმებელი სეანსის ID: ");
-                            string cancelScreeningId = (Console.ReadLine() ?? string.Empty).Trim();
-
-                            _adminMenu.CancelScreening(cancelScreeningId);
-                            _storage.SaveScreeningsAndSeats(_screenings);
-                            _storage.SaveBookings(_bookings);
-                            Console.WriteLine("სეანსი გაუქმდა.");
-                            break;
-
-                        case "6":
-                            _userMenu.ShowScreenings();
-                            break;
-
-                        case "0":
-                            return;
-
-                        default:
-                            Console.WriteLine("არასწორი არჩევანი.");
-                            break;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"შეცდომა: {ex.Message}");
+                    case "1": RunAdminAction(AddMovieFromMenu); break;
+                    case "2": RunAdminAction(EditMovieFromMenu); break;
+                    case "3": RunAdminAction(DeleteMovieFromMenu); break;
+                    case "4": RunAdminAction(CreateScreeningFromMenu); break;
+                    case "5": RunAdminAction(CancelScreeningFromMenu); break;
+                    case "6": _userMenu.ShowScreenings(); break;
+                    case "0": return;
+                    default: Console.WriteLine("Invalid choice."); break;
                 }
             }
+        }
+
+        private static void RunAdminAction(Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error: {ex.Message}");
+            }
+        }
+
+        private void AddMovieFromMenu()
+        {
+            Console.Write("Title: ");
+            string title = Console.ReadLine()?.Trim() ?? string.Empty;
+            Console.Write("Genre: ");
+            string genre = Console.ReadLine()?.Trim() ?? string.Empty;
+            Console.Write("Duration in minutes: ");
+            if (!int.TryParse(Console.ReadLine(), out int duration))
+                throw new ArgumentException("Duration must be a number.");
+            Console.Write("Age rating: ");
+            string ageRating = Console.ReadLine()?.Trim() ?? string.Empty;
+
+            var movie = _movies.FirstOrDefault(m =>
+                string.Equals(m.Title, title, StringComparison.OrdinalIgnoreCase));
+            if (movie != null)
+                throw new InvalidOperationException("A movie with this title already exists.");
+
+            movie = new Movie
+            {
+                Title = title,
+                Genre = genre,
+                DurationMinutes = duration,
+                AgeRating = ageRating
+            };
+            _movies.Add(movie);
+            _storage.SaveMovies(_movies);
+            Console.WriteLine($"Movie added. ID: {movie.Id}");
+        }
+
+        private void EditMovieFromMenu()
+        {
+            Console.Write("Movie ID: ");
+            string movieId = Console.ReadLine()?.Trim() ?? string.Empty;
+            var movie = _movies.FirstOrDefault(m => m.Id == movieId)
+                ?? throw new KeyNotFoundException("Movie not found.");
+
+            Console.Write("New title: ");
+            movie.Title = Console.ReadLine()?.Trim() ?? movie.Title;
+            Console.Write("New genre: ");
+            movie.Genre = Console.ReadLine()?.Trim() ?? movie.Genre;
+            Console.Write("New duration: ");
+            if (!int.TryParse(Console.ReadLine(), out int duration) || duration <= 0)
+                throw new ArgumentException("Duration must be a positive number.");
+            movie.DurationMinutes = duration;
+            Console.Write("New age rating: ");
+            movie.AgeRating = Console.ReadLine()?.Trim() ?? movie.AgeRating;
+
+            _storage.SaveMovies(_movies);
+            Console.WriteLine("Movie updated.");
+        }
+
+        private void DeleteMovieFromMenu()
+        {
+            Console.Write("Movie ID: ");
+            string movieId = Console.ReadLine()?.Trim() ?? string.Empty;
+            var movie = _movies.FirstOrDefault(m => m.Id == movieId)
+                ?? throw new KeyNotFoundException("Movie not found.");
+            _movies.Remove(movie);
+            _storage.SaveMovies(_movies);
+            Console.WriteLine("Movie deleted.");
+        }
+
+        private void CreateScreeningFromMenu()
+        {
+            Console.Write("Movie ID: ");
+            string movieId = Console.ReadLine()?.Trim() ?? string.Empty;
+            Console.Write("Hall: ");
+            string hall = Console.ReadLine()?.Trim() ?? string.Empty;
+            Console.Write("Start date and time (yyyy-MM-dd HH:mm): ");
+            if (!DateTime.TryParse(Console.ReadLine(), out DateTime startTime))
+                throw new ArgumentException("Invalid date or time.");
+            Console.Write("Price: ");
+            if (!decimal.TryParse(Console.ReadLine(), out decimal price))
+                throw new ArgumentException("Price must be a number.");
+            Console.Write("Rows: ");
+            if (!int.TryParse(Console.ReadLine(), out int rows) || rows <= 0)
+                throw new ArgumentException("Rows must be positive.");
+            Console.Write("Seats per row: ");
+            if (!int.TryParse(Console.ReadLine(), out int seatsPerRow) || seatsPerRow <= 0)
+                throw new ArgumentException("Seats per row must be positive.");
+
+            var movie = _movies.FirstOrDefault(m => m.Id == movieId)
+                ?? throw new KeyNotFoundException("Movie not found.");
+            var screening = new Screening
+            {
+                MovieId = movie.Id,
+                MovieTitle = movie.Title,
+                HallName = hall,
+                StartTime = startTime,
+                BasePrice = price,
+                Seats = Screening.CreateSeats(rows, seatsPerRow)
+            };
+            _screenings.Add(screening);
+            _storage.SaveScreeningsAndSeats(_screenings);
+            Console.WriteLine($"Screening created. ID: {screening.Id}");
+        }
+
+        private void CancelScreeningFromMenu()
+        {
+            Console.Write("Screening ID: ");
+            string screeningId = Console.ReadLine()?.Trim() ?? string.Empty;
+            var screening = _screenings.FirstOrDefault(s => s.Id == screeningId)
+                ?? throw new KeyNotFoundException("Screening not found.");
+            screening.IsCancelled = true;
+            foreach (var booking in _bookings.Where(b =>
+                b.ScreeningId == screeningId && b.Status == Booking.BookingStatus.Reserved))
+            {
+                booking.Status = Booking.BookingStatus.Cancelled;
+                var seat = screening.Seats.FirstOrDefault(s => s.Code == booking.SeatCode);
+                seat?.Cancel();
+            }
+            _storage.SaveScreeningsAndSeats(_screenings);
+            _storage.SaveBookings(_bookings);
+            Console.WriteLine("Screening cancelled and active bookings released.");
         }
     }
 

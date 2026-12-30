@@ -1,2 +1,0 @@
-1|nn|klpwtn48325@hekyl.com|$2a$11$0cmEcC8GIp9IB4LJTSjVgOSxCuxuTVwzn725Cpvhk2MiZiLMDylHi|True|2017|True|User
-2|nnn|vvhliz60686@hekyl.com|$2a$11$IAX90uzFPIZ4pgGoW3SqR.fZvCr2n0DBMDw0SVza/LMOOeMuYnHje|True|1737|True|User
